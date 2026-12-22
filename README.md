@@ -22,7 +22,7 @@ QQ 轻提醒使用 **Windows 官方通知监听接口**，不注入、不修改 
 
 ## 直接运行
 
-1. 打开 [dist/QQLightNotify.exe](dist/QQLightNotify.exe)（或下载 [dist/QQLightNotify-1.0.0.zip](dist/QQLightNotify-1.0.0.zip)，解压后运行其中的 `QQLightNotify.exe`）。无需安装；Windows 10/11 x64 自带的 .NET Framework 4.8 即可运行。
+1. 打开 [dist/QQLightNotify.exe](dist/QQLightNotify.exe)（或下载 [dist/QQLightNotify-1.0.1.zip](dist/QQLightNotify-1.0.1.zip)，解压后运行其中的 `QQLightNotify.exe`）。无需安装；Windows 10/11 x64 自带的 .NET Framework 4.8 即可运行。
 2. 首次启动会打开设置窗口，并自动向 Windows 请求一次“读取通知”的权限。若系统弹出提示，请选择 **允许**。
 3. 按窗口左下角状态调整：
    - 绿色 **正在监听**：QQ、Windows 通知与权限都正常。
@@ -66,7 +66,7 @@ QQ 轻提醒使用 **Windows 官方通知监听接口**，不注入、不修改 
 
 ### 隐私与边界
 
-- 只使用 Windows 官方 `UserNotificationListener`，只处理应用标识或显示名称匹配 QQ 的通知；QQ 音乐、QQ 游戏、QQ 浏览器等不会被误收。
+- 通过 Windows 官方 `UserNotificationListener` 读取 QQ 通知。Windows 10 的非打包桌面进程读不到 Win32 应用（包括 QQ）的 `AppInfo`，因此本程序还会**只读**查询 Windows 通知索引（`%LOCALAPPDATA%\Microsoft\Windows\Notifications\wpndatabase.db`）中的“通知 ID → 来源应用标识”对应关系来确认通知来自 QQ；只读取通知 ID 和应用标识，不读取索引里的通知正文或载荷，也不会修改、点击或清除系统通知。QQ 音乐、QQ 游戏、QQ 浏览器等不会被误收。
 - 不读取 QQ 窗口、QQ 数据库或进程内存，不截屏，不注入 DLL，不发送任何网络请求。
 - 发送者、消息正文只存在于内存队列，**不写入日志或配置文件**；日志只记录权限状态、异常和计数。配置里只有位置、时长、暂停、开机自启等设置。
 - Windows 通知中心自己的历史记录由 Windows 管理，本程序不会修改、点击或清除系统通知。
@@ -84,6 +84,9 @@ QQ 轻提醒使用 **Windows 官方通知监听接口**，不注入、不修改 
 **显示“读取异常”或错误码 0x80070490？**  
 说明 Windows 还没为 QQ 注册好通知通道。先启动/登录一次 QQ，在 QQ 中确认系统通知开关能正常打开，再回到设置点“重新授权”。Windows 通知服务异常时，重启 Windows 后通常恢复。
 
+**已经显示“正在监听”，QQ 也有系统通知，但日志里反复出现 `NotImplementedException`？**
+那是旧版 1.0.0 的问题：Windows 10 的未打包桌面进程读取 Win32 QQ 通知的 `AppInfo` 会抛异常，旧版会因此跳过通知。请更新到 **1.0.1**，并先从托盘右键退出旧版，再运行新版。更新后日志里不应再出现 `One notification could not be read | NotImplementedException`。
+
 **如何设置 QQ 的系统通知？**  
 QQ 9.9.x 里通常在「设置 → 消息通知」中，打开“系统通知提醒”（不同版本名称可能略有不同），并按需要开启“群消息”“好友消息”。QQ 要保持登录和运行。  
 Windows 10 在「设置 → 系统 → 通知和操作」，Windows 11 在「设置 → 系统 → 通知」：打开通知总开关，找到 QQ 并允许通知、显示横幅和通知内容。
@@ -97,12 +100,12 @@ Windows 10 在「设置 → 系统 → 通知和操作」，Windows 11 在「设
 dist/
   QQLightNotify.exe          直接运行的 64 位程序（约 230 KB，免安装）
   QQLightNotify.exe.config   .NET Framework 4.8 启动配置
-  QQLightNotify-1.0.0.zip    可直接分发的压缩包
+  QQLightNotify-1.0.1.zip    可直接分发的压缩包
 docs/                        界面预览、图标
 src/                         全部 C# / XAML 源码
   ref/                       编译所需的 Windows SDK 引用元数据（不进入发布包）
 tools/                       图标与预览图的生成脚本
-tests/                       69 项单元测试 + 40 项桌面集成检查
+tests/                       69 项单元测试 + 41 项桌面集成检查
 build.ps1                    一键编译、测试、打包
 ```
 
@@ -129,13 +132,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\integration-test.ps1
 ## 已做的验证
 
 - **单元测试 69 项全部通过**：空白/换行/双向字符清理、中文/英文/emoji/ZWJ 家庭表情/国旗/组合音标按字计数、10 字截断（不泄露第 11 字之后的正文）、发送者与正文解析、QQ 应用身份匹配、多显示器/负坐标/边缘吸附、配置读写、通知基线不重放与去重/原位更新。
-- **桌面集成检查 40 项全部通过**（Windows 10 19045、1366×768）：设置窗口启动、位置预设即时移动浮窗、真实预览与测试提醒的可见文字（通过 UI Automation 读取）、自动隐藏、暂停/恢复、时长滑块、手动输入 X/Y、恢复默认、关闭设置后驻留托盘、第二次启动唤起设置、`--test` 转发到已运行实例、自定义位置跨重启保留等。
+- **桌面集成检查 41 项全部通过**（Windows 10 19045、1366×768）：设置窗口启动、位置预设即时移动浮窗、真实预览与测试提醒的可见文字（通过 UI Automation 读取）、自动隐藏、暂停/恢复、时长滑块、手动输入 X/Y、恢复默认、关闭设置后驻留托盘、第二次启动唤起设置、`--test` 转发到已运行实例、自定义位置跨重启保留、现有 Windows 通知存在时轮询不报错等。
 - **Windows API 读取路径**：在这台机器上 `UserNotificationListener.GetAccessStatus()` 返回 `Allowed`，`GetNotificationsAsync(NotificationKinds.Toast)` 可正常调用并建立基线。  
-- **未在本机完成的一环**：测试机的 Windows 通知总开关当时是关闭的（`ToastEnabled=0`），且没有可用的真实 QQ 来信，所以没有用一条实时 QQ 通知走完“QQ 发系统通知 → 浮窗”的最后一米；通知文字解析、去重和浮窗显示由单元测试与桌面集成检查覆盖。开启系统通知并登录 QQ 后，可用“发送测试提醒”先确认浮窗，再发一条真实 QQ 消息确认。
+- **2026-12-22 修复的真实问题**：在 Windows 10 未打包的 .NET Framework 进程中，`UserNotification.AppInfo` 对 Win32 应用（例如 QQ）的通知会抛出 `NotImplementedException`。旧版因此会跳过 QQ 通知，并在日志里每 0.5 秒反复写 `One notification could not be read | NotImplementedException`。v1.0.1 改为从 Windows 通知索引只读识别 QQ，`AppInfo` 仅作回退；已用真实 `UserNotification` 对象验证“通知 ID → 来源 QQ → 读取标题/正文”的路径，并确认存在 Windows 通知时轮询不再报错。
+- **仍需在本机确认的一环**：测试会话尚未收到一条新的真实 QQ 消息，因此“QQ 发来一条新系统通知 → 浮窗自动出现”的实时闭环请在你的 QQ 登录后发一条消息确认。Windows 通知总开关此前关闭过，现已开启；通知文字解析、来源过滤、去重、浮窗显示由单元测试、真实通知对象验证和桌面集成检查覆盖。
 - **开机自启**：写入的是当前用户的标准 `Run` 启动项。本次受策略限制的测试会话不允许写注册表，程序按设计提示失败并恢复了开关；没有把“已实测开机自启”算在通过项里。
 
 ## 许可证与参考
 
 本项目按 **GNU Affero General Public License v3.0（AGPL-3.0）** 发布，详见仓库根目录的 `LICENSE` 文件。`src/ref/` 中的 `.winmd` 引用元数据取自 Microsoft 的 `Microsoft.Windows.SDK.Contracts` NuGet 包（Windows SDK 许可），仅用于编译时解析 Windows 运行时 API，详见该目录的 `README.txt`。
 
-实现参考了 Microsoft 的 [通知监听器文档](https://learn.microsoft.com/windows/apps/develop/notifications/app-notifications/notification-listener)，以及 QQ 通知结构相关的公开研究（QQBackup / qq-mcp 等）对 Windows 通知监听边界的说明。
+实现参考了 Microsoft 的 [通知监听器文档](https://learn.microsoft.com/windows/apps/develop/notifications/app-notifications/notification-listener)、Microsoft Q&A 的 [AppInfo throws NotImplementedException](https://learn.microsoft.com/en-ie/answers/questions/343672/c-uwp-appinfo-throws-notimplementedexception?orderby=oldest&page=1) 讨论，以及 QQ 通知结构相关的公开研究（QQBackup / qq-mcp 等）对 Windows 通知监听边界的说明。

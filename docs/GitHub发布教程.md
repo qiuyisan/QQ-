@@ -154,7 +154,7 @@ Git for Windows 自带 **Git Credential Manager**。第一次 `git push` 通常�
 
 - [ ] 页面显示 `README.md`，并且两张预览图能正常显示（`docs/preview-overlay.png`、`docs/preview-settings.png`）。
 - [ ] 文件列表包含 `src/`、`build.ps1`、`tests/`、`tools/`、`docs/`、`dist/`、`USAGE.txt`、`.gitignore`。
-- [ ] 点进 `dist/` 能看到 `QQLightNotify.exe` 和 `QQLightNotify-1.0.0.zip`。
+- [ ] 点进 `dist/` 能看到 `QQLightNotify.exe` 和 `QQLightNotify-1.0.1.zip`。
 - [ ] 点 **Add file → Create new file** 可以顺手检查文件；`LICENSE` 还没添加的话，现在按第 0.1 节添加。
 - [ ] 点仓库首页右上角齿轮（About）填写简介和 Topics，例如：`windows`、`qq`、`wpf`、`notification-listener`、`desktop-app`、`csharp`。
 
@@ -205,9 +205,9 @@ git push
 第一次上传保留 `dist/` 是最省事的做法。如果你希望仓库只保存源码，可以把 Windows 程序和压缩包改为从 **Releases** 下载：
 
 1. 在 GitHub 仓库首页右侧点 **Releases → Draft a new release**。
-2. Tag 填 `v1.0.0`，选择创建新 tag；标题填 `QQ 轻提醒 v1.0.0`。
-3. 把 `dist\QQLightNotify-1.0.0.zip` 拖到附件区域上传，写一句更新说明，点 **Publish release**。
-4. 复制该 Release 的下载链接，把 `README.md` 和 `USAGE.txt` 里指向 `dist/QQLightNotify.exe`、`dist/QQLightNotify-1.0.0.zip` 的相对路径换成 Release 链接。
+2. Tag 填 `v1.0.1`，选择创建新 tag；标题填 `QQ 轻提醒 v1.0.1`。
+3. 把 `dist\QQLightNotify-1.0.1.zip` 拖到附件区域上传，写一句更新说明，点 **Publish release**。
+4. 复制该 Release 的下载链接，把 `README.md` 和 `USAGE.txt` 里指向 `dist/QQLightNotify.exe`、`dist/QQLightNotify-1.0.1.zip` 的相对路径换成 Release 链接。
 5. 在本地执行：
 
    ```powershell

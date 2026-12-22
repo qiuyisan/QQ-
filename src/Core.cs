@@ -293,7 +293,17 @@ namespace QQLightNotify
 
         public static void Error(string message, Exception ex)
         {
-            Write("ERROR", message, ex == null ? null : ex.GetType().Name + ": " + ex.Message);
+            string detail = null;
+            if (ex != null)
+            {
+                detail = ex.GetType().Name + ": " + ex.Message;
+                if (!string.IsNullOrEmpty(ex.StackTrace))
+                {
+                    string[] frames = ex.StackTrace.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                    if (frames.Length > 0) detail += " | " + frames[0].Trim();
+                }
+            }
+            Write("ERROR", message, detail);
         }
 
         private static void Write(string level, string message, string detail)
@@ -342,6 +352,30 @@ namespace QQLightNotify
         public static string ExecutablePath
         {
             get { return System.Reflection.Assembly.GetExecutingAssembly().Location; }
+        }
+    }
+
+    /// <summary>
+    /// Optional isolation suffix for automated tests (environment variable
+    /// QQLIGHTNOTIFY_INSTANCE_SUFFIX). Normal launches have no suffix.
+    /// </summary>
+    public static class InstanceNaming
+    {
+        public static string Suffix
+        {
+            get
+            {
+                string raw = Environment.GetEnvironmentVariable("QQLIGHTNOTIFY_INSTANCE_SUFFIX");
+                if (string.IsNullOrWhiteSpace(raw)) return "";
+                var sb = new StringBuilder();
+                for (int i = 0; i < raw.Length && sb.Length < 24; i++)
+                {
+                    char c = raw[i];
+                    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-')
+                        sb.Append(c);
+                }
+                return sb.Length == 0 ? "" : "." + sb.ToString();
+            }
         }
     }
 

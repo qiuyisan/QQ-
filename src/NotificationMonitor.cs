@@ -34,6 +34,9 @@ namespace QQLightNotify
         private int _capturedCount;
         private DateTime? _lastArrival;
         private bool _disposed;
+        private bool _sourceIndexUnavailableLogged;
+        private readonly HashSet<long> _unresolvedSourceLogged = new HashSet<long>();
+        private readonly HashSet<uint> _unreadableNotificationLogged = new HashSet<uint>();
 
         public event Action<MonitorState> StateChanged;
         public event Action<NotificationItem> NotificationArrived;
@@ -135,6 +138,9 @@ namespace QQLightNotify
         private void ProcessSnapshot(IReadOnlyList<UserNotification> notifications)
         {
             var batch = new List<CapturedNotification>();
+            Dictionary<long, string> sourceMap = null;
+            bool sourceMapTried = false;
+            int unresolvedSources = 0;
             if (notifications != null)
             {
                 foreach (UserNotification n in notifications)
@@ -142,16 +148,72 @@ namespace QQLightNotify
                     try
                     {
                         if (n == null) continue;
-                        var appInfo = n.AppInfo;
-                        if (appInfo == null) continue;
-                        string aumid = null;
-                        string displayName = null;
-                        try { aumid = appInfo.AppUserModelId; } catch { }
-                        try { displayName = appInfo.DisplayInfo != null ? appInfo.DisplayInfo.DisplayName : null; } catch { }
-                        if (!QQAppMatcher.Matches(aumid, displayName)) continue;
+                        long notificationId = (long)n.Id;
+                        if (!sourceMapTried)
+                        {
+                            sourceMapTried = true;
+                            sourceMap = NotificationSourceIndex.ReadAppIdsByNotificationId(NotificationSourceIndex.DatabasePath);
+                            if (sourceMap == null)
+                            {
+                                if (!_sourceIndexUnavailableLogged)
+                                {
+                                    _sourceIndexUnavailableLogged = true;
+                                    Log.Warn("Windows notification source index is unavailable; AppInfo fallback is being used.");
+                                }
+                            }
+                            else _sourceIndexUnavailableLogged = false;
+                        }
+
+                        bool sourceResolved = false;
+                        bool isQQ = false;
+                        string primaryId;
+                        if (sourceMap != null && sourceMap.TryGetValue(notificationId, out primaryId))
+                        {
+                            // For a Win32 app such as QQ the handler PrimaryId is "QQ".
+                            sourceResolved = true;
+                            isQQ = QQAppMatcher.Matches(primaryId, null);
+                        }
+                        else
+                        {
+                            // Packaged apps expose AppInfo normally. On Windows 10,
+                            // AppInfo throws NotImplementedException for Win32 apps
+                            // in an unpackaged desktop process; the source index above
+                            // handles those. This fallback also covers a missing DB.
+                            try
+                            {
+                                var appInfo = n.AppInfo;
+                                if (appInfo != null)
+                                {
+                                    string aumid = null;
+                                    string displayName = null;
+                                    try { aumid = appInfo.AppUserModelId; } catch { }
+                                    try { displayName = appInfo.DisplayInfo != null ? appInfo.DisplayInfo.DisplayName : null; } catch { }
+                                    if (!string.IsNullOrEmpty(aumid) || !string.IsNullOrEmpty(displayName))
+                                    {
+                                        sourceResolved = true;
+                                        isQQ = QQAppMatcher.Matches(aumid, displayName);
+                                    }
+                                }
+                            }
+                            catch (NotImplementedException) { }
+                            catch (Exception ex)
+                            {
+                                Log.Warn("AppInfo could not be read for notification " + notificationId + " (" + ex.GetType().Name + ").");
+                            }
+                        }
+
+                        if (!sourceResolved)
+                        {
+                            unresolvedSources++;
+                            if (_unresolvedSourceLogged.Add(notificationId))
+                                Log.Warn("Notification source could not be resolved yet; it will be retried.");
+                            continue;
+                        }
+                        if (!isQQ) continue;
 
                         var texts = new List<string>();
-                        var visual = n.Notification != null ? n.Notification.Visual : null;
+                        var winrtNotification = n.Notification;
+                        var visual = winrtNotification != null ? winrtNotification.Visual : null;
                         if (visual != null)
                         {
                             NotificationBinding generic = null;
@@ -179,9 +241,15 @@ namespace QQLightNotify
                     }
                     catch (Exception ex)
                     {
-                        Log.Error("One notification could not be read", ex);
+                        if (_unreadableNotificationLogged.Add(n != null ? n.Id : 0))
+                            Log.Error("One notification could not be read", ex);
                     }
                 }
+            }
+
+            if (unresolvedSources > 0 && sourceMap == null)
+            {
+                _errorMessage = "无法识别通知来源。请确认 Windows 通知服务正常，或重新启动本程序。";
             }
 
             List<NotificationItem> fresh = _tracker.Process(batch);

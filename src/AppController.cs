@@ -36,7 +36,7 @@ namespace QQLightNotify
         private List<MonitorInfo> _monitors = new List<MonitorInfo>();
         private string _statusSignature = "";
         private bool _exiting;
-        private static readonly uint ProbeMessage = NativeMethods.RegisterWindowMessage("QQLightNotify.Discover.v1");
+        private static readonly uint ProbeMessage = NativeMethods.RegisterWindowMessage("QQLightNotify.Discover.v1" + InstanceNaming.Suffix);
         private const long ProbeMagic = 0x514C4E31L;
         private const long ProbeAck = 0x514C4E32L;
         private const long CopyDataTag = 0x514C4E33L;
@@ -95,7 +95,7 @@ namespace QQLightNotify
 
             Application.Current.Dispatcher.BeginInvoke(new Action(async delegate { await InitializeMonitorAsync(); }));
             InstallCommandHook();
-            Log.Info("Application started. Version=1.0.0.");
+            Log.Info("Application started. Version=1.0.1.");
         }
 
         private void EnsureValidSavedPosition()

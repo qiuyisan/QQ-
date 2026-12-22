@@ -41,7 +41,7 @@ namespace QQLightNotify
             }
             bool startInBackground = background || testRequested || !string.IsNullOrEmpty(renderDirectory);
 
-            string mutexName = "Local\\QQLightNotify.Instance." + Process.GetCurrentProcess().SessionId;
+            string mutexName = "Local\\QQLightNotify.Instance." + Process.GetCurrentProcess().SessionId + InstanceNaming.Suffix;
             bool createdNew;
             using (var mutex = new Mutex(true, mutexName, out createdNew))
             {

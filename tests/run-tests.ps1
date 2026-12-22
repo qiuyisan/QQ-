@@ -18,6 +18,7 @@ $argsList = @(
     (Join-Path $root 'src\Models.cs'),
     (Join-Path $root 'src\Core.cs'),
     (Join-Path $root 'src\Native.cs'),
+    (Join-Path $root 'src\NotificationSourceIndex.cs'),
     (Join-Path $root 'tests\TestHarness.cs')
 )
 & $csc @argsList

@@ -123,6 +123,7 @@ $yBottom = $primaryWork.Bottom - 152 - 24
 try {
     if (Test-Path -LiteralPath $profileDir) { Remove-Item -LiteralPath $profileDir -Recurse -Force }
     $env:QQLIGHTNOTIFY_DATA_DIR = $profileDir
+    $env:QQLIGHTNOTIFY_INSTANCE_SUFFIX = 'itest'
 
     Write-Host '[1] Launch with settings window'
     $p = Start-TestApp @()
@@ -134,6 +135,9 @@ try {
     $cfg = Get-Config
     Assert-True ($cfg.Preset -eq 'TopRight' -and $cfg.X -eq $xRight -and $cfg.Y -eq $yTop) 'first-run position is saved at top-right'
     Assert-True ((Get-ById $sr 'StatusChipText').Current.Name.Length -gt 0) 'status chip is populated'
+    Start-Sleep -Milliseconds 1200
+    $logSoFar = Get-Content -LiteralPath (Join-Path $profileDir 'last-run.log') -Raw -Encoding UTF8
+    Assert-True ($logSoFar -notmatch 'NotImplementedException' -and $logSoFar -notmatch 'One notification could not be read') 'existing Windows notifications do not break polling (Win32 AppInfo workaround)'
 
     Write-Host '[2] Position presets update the preview immediately'
     Select-Radio $sr 'PresetBottomRight'
@@ -256,4 +260,5 @@ try {
 finally {
     foreach ($proc in $script:procs) { Stop-TestApp $proc }
     Remove-Item Env:QQLIGHTNOTIFY_DATA_DIR -ErrorAction SilentlyContinue
+    Remove-Item Env:QQLIGHTNOTIFY_INSTANCE_SUFFIX -ErrorAction SilentlyContinue
 }

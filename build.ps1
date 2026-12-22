@@ -82,7 +82,7 @@ if (-not $NoTest) {
 }
 
 if ($Zip) {
-    $version = '1.0.0'
+    $version = '1.0.1'
     $stage = Join-Path $root 'dist\QQLightNotify'
     if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
     New-Item -ItemType Directory -Force -Path $stage | Out-Null
